@@ -37,13 +37,23 @@
     "tag" : "tr",
     "id" : "",
     "classes" : [ "shipment-row" ],
-    "text" : "MSKU7391045 Nhava Sheva → Rotterdam Maersk 2026-08-19 In Transit",
-    "context" : "MSKU7391045 Nhava Sheva → Rotterdam Maersk 2026-08-19 In Transit CMAU9004572 Mundra → Jebel Ali CMA CGM 2026-08-21 In Transit MSCU3319876 Tu",
+    "text" : "MSKU7391045Nhava Sheva → RotterdamMaersk2026-08-19In Transit",
+    "context" : "MSKU7391045Nhava Sheva → RotterdamMaersk2026-08-19In TransitCMAU9004572Mundra → Jebel AliCMA CGM2026-08-21In TransitMSCU3319876Tuticorin → D",
     "attrs" : {
       "data-container" : "MSKU7391045",
       "data-status" : "in-transit"
     },
     "css" : "#shipment-tbody > tr:nth-of-type(1)",
+    "visible" : true
+  },
+  "total-shipments-metric" : {
+    "tag" : "div",
+    "id" : "total-shipments",
+    "classes" : [ "value" ],
+    "text" : "6",
+    "context" : "Total Shipments6",
+    "attrs" : { },
+    "css" : "#total-shipments",
     "visible" : true
   },
   "shipment-status-filter" : {
@@ -56,16 +66,6 @@
       "aria-label" : "Filter by status"
     },
     "css" : "#status-filter",
-    "visible" : true
-  },
-  "total-shipments-metric" : {
-    "tag" : "div",
-    "id" : "total-shipments",
-    "classes" : [ "value" ],
-    "text" : "6",
-    "context" : "TOTAL SHIPMENTS 6",
-    "attrs" : { },
-    "css" : "#total-shipments",
     "visible" : true
   },
   "add-shipment-button" : {

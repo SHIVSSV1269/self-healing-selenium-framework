@@ -52,7 +52,15 @@ public final class DomScanner {
               return parts.join(' > ');
             }
             function __text(el) {
-              var t = (el.innerText || el.textContent || '');
+              // textContent, deliberately, NOT innerText.
+              //
+              // innerText is defined in terms of rendered layout, so browser engines
+              // legitimately disagree about it — Chrome and Firefox return different
+              // strings for the same <select>. A fingerprint recorded on Chrome then
+              // scored 0.69 instead of 0.90 on Firefox purely because of that, which
+              // would make baselines non-portable across the Grid's browser nodes.
+              // textContent is spec-defined and identical in every engine.
+              var t = (el.textContent || '');
               return t.replace(/\\s+/g, ' ').trim().slice(0, 140);
             }
             function __visible(el) {
