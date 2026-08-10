@@ -59,6 +59,17 @@ Fingerprint sought: <button id="add-shipment-btn" class="btn btn-secondary">Add 
 It did **not** rebind to the Track button sitting right next to it. That distinction is the
 entire value of the project.
 
+### Cross-browser: the baseline is portable
+
+Fingerprints are recorded once and reused on any browser. Recorded on **Chrome**, then used to
+heal on **Firefox** via Selenium Grid — all seven locators, identical confidences, 6/6 green.
+
+That only works because fingerprints are built on `textContent`, not `innerText`. `innerText` is
+defined in terms of rendered layout, so engines legitimately disagree on it: a Chrome-recorded
+baseline first scored **0.69 on Firefox instead of 0.90** (the two disagree on what a `<select>`'s
+text is), which dropped the search input below threshold and failed five of six tests.
+`textContent` is spec-defined and identical in every engine, so the baseline travels.
+
 ---
 
 ## The honest tradeoff
@@ -264,6 +275,26 @@ which doubles as documentation.
 6. Open `target/heal-report.json` and the Allure report — every heal, with reasoning and a screenshot.
 
 ---
+
+## What has actually been executed
+
+Stated plainly, because "it should work" and "I watched it work" are different claims.
+
+| Verified by running it | |
+|---|---|
+| v1 baseline, local Chrome | 6/6 pass, 0 heals |
+| v2 healing run, local Chrome | 6/6 pass, 7 locators healed |
+| v3 regression build | 1 test fails as required; no heal applied |
+| Healing with the LLM tier disabled | All 7 heals from the offline tier |
+| Suite over `RemoteWebDriver` against a live Grid | 6/6 pass |
+| Chrome-recorded baseline healing on Firefox | 6/6 pass, 7 heals, identical confidences |
+| Repeatability from `mvn clean` | Same result across repeated runs |
+
+| Written but not yet executed | Why |
+|---|---|
+| `docker-compose.yml` | Verified via `scripts/verify-grid.ps1` once Docker is installed; the Grid *code path* is already proven against a real Grid |
+| `.github/workflows/ci.yml` | Needs a remote repository and a push |
+| LLM healing tier (tier 3) | Compiles and is wired to the Anthropic Java SDK, but no live API call has been made — every heal shown above came from the offline tier |
 
 ## What I'd do next
 
