@@ -1,5 +1,7 @@
 # AI-First Self-Healing Selenium Framework
 
+[![Regression on Dockerised Selenium Grid](https://github.com/SHIVSSV1269/self-healing-selenium-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/SHIVSSV1269/self-healing-selenium-framework/actions/workflows/ci.yml)
+
 A Selenium + TestNG framework that recovers from renamed locators instead of failing on them,
 runs in parallel on a Dockerised Selenium Grid, and **never heals silently**.
 
@@ -280,21 +282,24 @@ which doubles as documentation.
 
 Stated plainly, because "it should work" and "I watched it work" are different claims.
 
-| Verified by running it | |
-|---|---|
-| v1 baseline, local Chrome | 6/6 pass, 0 heals |
-| v2 healing run, local Chrome | 6/6 pass, 7 locators healed |
-| v3 regression build | 1 test fails as required; no heal applied |
-| Healing with the LLM tier disabled | All 7 heals from the offline tier |
-| Suite over `RemoteWebDriver` against a live Grid | 6/6 pass |
-| Chrome-recorded baseline healing on Firefox | 6/6 pass, 7 heals, identical confidences |
-| Repeatability from `mvn clean` | Same result across repeated runs |
+| Verified by running it | Where | Result |
+|---|---|---|
+| v1 baseline | local Chrome | 6/6 pass, 0 heals |
+| v2 healing run | local Chrome | 6/6 pass, 7 locators healed |
+| v3 regression build | local Chrome | 1 test fails as required; no heal applied |
+| Healing with the LLM tier disabled | local | All 7 heals from the offline tier |
+| Suite over `RemoteWebDriver` | live Selenium Grid | 6/6 pass |
+| Chrome-recorded baseline healing on Firefox | live Selenium Grid | 6/6 pass, identical confidences |
+| Repeatability from `mvn clean` | local | Same result across repeated runs |
+| **`docker-compose.yml` Grid (hub + Chrome + Firefox)** | **CI, clean Ubuntu runner** | **containers healthy, v1 and v2 both 6/6** |
+| **v3 regression guard asserted in CI** | **CI** | **step passes only because the suite fails** |
 
 | Written but not yet executed | Why |
 |---|---|
-| `docker-compose.yml` | Verified via `scripts/verify-grid.ps1` once Docker is installed; the Grid *code path* is already proven against a real Grid |
-| `.github/workflows/ci.yml` | Needs a remote repository and a push |
-| LLM healing tier (tier 3) | Compiles and is wired to the Anthropic Java SDK, but no live API call has been made — every heal shown above came from the offline tier |
+| LLM healing tier (tier 3) | Compiles and is wired to the Anthropic Java SDK, but no live API call has been made — every heal above came from the offline heuristic tier |
+
+The full CI run is [here](https://github.com/SHIVSSV1269/self-healing-selenium-framework/actions).
+Total wall clock, cold — image pulls, Grid boot, three suites: **3m20s**.
 
 ## What I'd do next
 
