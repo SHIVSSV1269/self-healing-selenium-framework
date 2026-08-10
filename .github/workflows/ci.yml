@@ -1,0 +1,128 @@
+name: Regression on Dockerised Selenium Grid
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    name: Grid regression + healing proof
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Boot Selenium Grid
+        run: |
+          docker compose up -d --wait
+          docker compose ps
+
+      - name: Grid is up
+        run: curl -sf http://localhost:4444/wd/hub/status | head -c 400
+
+      # 1. Baseline against the known-good build. Also refreshes the fingerprint
+      #    baseline the healing engine recognises elements by.
+      - name: Baseline suite (v1)
+        run: >
+          mvn -B test
+          -Dapp.version=v1
+          -Dgrid.url=http://localhost:4444
+          -Dapp.host=host.docker.internal
+
+      # Keep the published report focused on the headline run.
+      - name: Reset Allure results
+        run: rm -rf target/allure-results
+
+      # 2. The same untouched tests against the refactored build. Every locator they
+      #    use has been renamed; they are expected to pass anyway, via healing.
+      - name: Healing suite (v2 — all locators renamed)
+        run: >
+          mvn -B test
+          -Dapp.version=v2
+          -Dgrid.url=http://localhost:4444
+          -Dapp.host=host.docker.internal
+
+      - name: Summarise heals
+        if: always()
+        run: |
+          if [ -f target/heal-report.json ]; then
+            echo '### Locators healed this run' >> "$GITHUB_STEP_SUMMARY"
+            echo '' >> "$GITHUB_STEP_SUMMARY"
+            echo '| Locator | Original | Healed to | Tier | Confidence |' >> "$GITHUB_STEP_SUMMARY"
+            echo '|---|---|---|---|---|' >> "$GITHUB_STEP_SUMMARY"
+            jq -r '[.[] | select(.tier != "cache")]
+                   | unique_by(.locatorName)
+                   | .[]
+                   | "| \(.locatorName) | `\(.originalLocator)` | `\(.healedStrategy)=\(.healedValue)` | \(.tier) | \(.confidence) |"' \
+              target/heal-report.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # 3. The safety property, asserted in CI rather than merely claimed in a README.
+      #    v3 deletes a button outright. If healing "rescued" that, it would be hiding a
+      #    real regression — so a PASS here is the failure condition.
+      - name: Prove healing refuses to mask a real regression (v3)
+        run: |
+          if mvn -B test \
+              -Dapp.version=v3-regression \
+              -Dgrid.url=http://localhost:4444 \
+              -Dapp.host=host.docker.internal; then
+            echo "::error::v3-regression passed. Healing masked a genuinely deleted element."
+            exit 1
+          fi
+          echo "Correct: the suite failed on the deleted button instead of rebinding it."
+
+      - name: Upload heal audit trail
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: heal-report
+          path: target/heal-report.json
+          if-no-files-found: warn
+
+      - name: Grid logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+
+      - name: Tear down Grid
+        if: always()
+        run: docker compose down -v
+
+      - name: Build Allure report
+        if: always()
+        run: mvn -B allure:report
+
+      - name: Upload Pages artifact
+        if: always()
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: target/site/allure-maven-plugin
+
+  publish-report:
+    name: Publish Allure report
+    needs: regression
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

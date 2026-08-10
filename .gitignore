@@ -1,0 +1,14 @@
+target/
+*.iml
+.idea/
+.vscode/
+*.log
+
+# Heal cache is per-run scratch — regenerated every time, never reviewed.
+.healing/heal-cache.json
+
+# NOTE: .healing/fingerprints.json is deliberately NOT ignored.
+# It is the baseline the healing engine recognises elements by, learned from a green
+# run against a known-good build. Committing it means a fresh clone (and CI) can heal
+# immediately instead of needing a warm-up run first. Review changes to it like code:
+# a diff there means an element's identity genuinely changed.

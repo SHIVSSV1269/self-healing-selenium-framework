@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FreightDesk — Shipment Tracking</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --brand:#2563eb; --bg:#f8fafc; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:16px 28px; display:flex; align-items:center; gap:12px; }
+  .logo { font-weight:700; font-size:18px; letter-spacing:-.02em; }
+  .logo span { color:var(--brand); }
+  main { padding:28px; max-width:1100px; margin:0 auto; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:22px; }
+  .stat-card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .stat-card .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .stat-card .value { font-size:26px; font-weight:700; margin-top:4px; }
+  .toolbar { display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap; }
+  .search-input { flex:1; min-width:240px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font-size:15px; }
+  .filter-select { padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; font-size:15px; }
+  .btn { padding:10px 18px; border-radius:8px; border:1px solid transparent; font-size:15px; cursor:pointer; font-weight:600; }
+  .btn-primary { background:var(--brand); color:#fff; }
+  .btn-secondary { background:#fff; color:var(--ink); border-color:var(--line); }
+  .shipment-table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .shipment-table th { text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding:12px 14px; border-bottom:1px solid var(--line); }
+  .shipment-table td { padding:12px 14px; border-bottom:1px solid var(--line); }
+  .badge { font-size:12px; padding:3px 9px; border-radius:999px; font-weight:600; }
+  .badge.in-transit { background:#dbeafe; color:#1d4ed8; }
+  .badge.delivered  { background:#dcfce7; color:#15803d; }
+  .badge.delayed    { background:#fee2e2; color:#b91c1c; }
+  .meta { color:var(--muted); font-size:13px; margin-top:12px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Freight<span>Desk</span></div>
+  <div style="margin-left:auto;color:var(--muted);font-size:13px">Ops Console &middot; v1.0</div>
+</header>
+
+<main>
+  <section class="stats">
+    <div class="stat-card"><div class="label">Total Shipments</div><div class="value" id="total-shipments">6</div></div>
+    <div class="stat-card"><div class="label">In Transit</div><div class="value" id="in-transit-count">3</div></div>
+    <div class="stat-card"><div class="label">Delivered</div><div class="value" id="delivered-count">2</div></div>
+    <div class="stat-card"><div class="label">Delayed</div><div class="value" id="delayed-count">1</div></div>
+  </section>
+
+  <div class="toolbar">
+    <input class="search-input" id="shipment-search" type="text" placeholder="Search by container or route" aria-label="Search shipments">
+    <select class="filter-select" id="status-filter" aria-label="Filter by status">
+      <option value="all">All statuses</option>
+      <option value="in-transit">In Transit</option>
+      <option value="delivered">Delivered</option>
+      <option value="delayed">Delayed</option>
+    </select>
+    <button class="btn btn-primary" id="search-btn">Track</button>
+    <button class="btn btn-secondary" id="add-shipment-btn">Add Shipment</button>
+  </div>
+
+  <table class="shipment-table" id="shipment-table">
+    <thead>
+      <tr><th>Container</th><th>Route</th><th>Carrier</th><th>ETA</th><th>Status</th></tr>
+    </thead>
+    <tbody id="shipment-tbody"></tbody>
+  </table>
+
+  <div class="meta">Showing <span id="result-count">6</span> of 6 shipments</div>
+</main>
+
+<script>
+const SHIPMENTS = [
+  { container:"MSKU7391045", route:"Nhava Sheva → Rotterdam", carrier:"Maersk",       eta:"2026-08-19", status:"in-transit" },
+  { container:"HLXU2288311", route:"Chennai → Singapore",     carrier:"Hapag-Lloyd",  eta:"2026-08-14", status:"delivered"  },
+  { container:"CMAU9004572", route:"Mundra → Jebel Ali",      carrier:"CMA CGM",      eta:"2026-08-21", status:"in-transit" },
+  { container:"OOLU5512983", route:"Cochin → Colombo",        carrier:"OOCL",         eta:"2026-08-12", status:"delivered"  },
+  { container:"TGHU6640127", route:"Kolkata → Port Klang",    carrier:"Evergreen",    eta:"2026-08-25", status:"delayed"    },
+  { container:"MSCU3319876", route:"Tuticorin → Dubai",       carrier:"MSC",          eta:"2026-08-23", status:"in-transit" }
+];
+const LABEL = { "in-transit":"In Transit", "delivered":"Delivered", "delayed":"Delayed" };
+
+function render(rows) {
+  const tbody = document.getElementById("shipment-tbody");
+  tbody.innerHTML = "";
+  rows.forEach(s => {
+    const tr = document.createElement("tr");
+    tr.className = "shipment-row";
+    tr.setAttribute("data-container", s.container);
+    tr.setAttribute("data-status", s.status);
+    tr.innerHTML =
+      '<td class="cell-container">' + s.container + '</td>' +
+      '<td class="cell-route">' + s.route + '</td>' +
+      '<td class="cell-carrier">' + s.carrier + '</td>' +
+      '<td class="cell-eta">' + s.eta + '</td>' +
+      '<td class="cell-status"><span class="badge ' + s.status + '">' + LABEL[s.status] + '</span></td>';
+    tbody.appendChild(tr);
+  });
+  document.getElementById("result-count").textContent = rows.length;
+}
+
+function applyFilters() {
+  const q = document.getElementById("shipment-search").value.trim().toLowerCase();
+  const status = document.getElementById("status-filter").value;
+  render(SHIPMENTS.filter(s =>
+    (status === "all" || s.status === status) &&
+    (q === "" || s.container.toLowerCase().includes(q) || s.route.toLowerCase().includes(q) || s.carrier.toLowerCase().includes(q))
+  ));
+}
+
+document.getElementById("search-btn").addEventListener("click", applyFilters);
+document.getElementById("status-filter").addEventListener("change", applyFilters);
+document.getElementById("shipment-search").addEventListener("keydown", e => { if (e.key === "Enter") applyFilters(); });
+document.getElementById("add-shipment-btn").addEventListener("click", () => {
+  SHIPMENTS.push({ container:"NEWU0000001", route:"Hazira → Salalah", carrier:"Maersk", eta:"2026-09-02", status:"in-transit" });
+  document.getElementById("total-shipments").textContent = SHIPMENTS.length;
+  applyFilters();
+});
+
+render(SHIPMENTS);
+</script>
+</body>
+</html>

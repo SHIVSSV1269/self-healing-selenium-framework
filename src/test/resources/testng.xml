@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+
+<!--
+  parallel="methods" is the point of the Dockerised Grid. Run sequentially this pack
+  is a handful of browser starts back to back; fanned out across Grid nodes the wall
+  clock stays flat as the pack grows. Raise thread-count to match your node count.
+-->
+<suite name="FreightDesk Regression" parallel="methods" thread-count="3" verbose="1">
+
+  <listeners>
+    <listener class-name="io.qameta.allure.testng.AllureTestNg"/>
+  </listeners>
+
+  <test name="Shipment Dashboard">
+    <classes>
+      <class name="com.gocomet.sdet.tests.ShipmentTrackingTest"/>
+    </classes>
+  </test>
+
+</suite>
