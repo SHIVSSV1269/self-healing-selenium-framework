@@ -8,8 +8,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: regression-${{ github.ref }}
@@ -109,20 +107,10 @@ jobs:
         if: always()
         run: mvn -B allure:report
 
-      - name: Upload Pages artifact
+      - name: Upload Allure report
         if: always()
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
+          name: allure-report
           path: target/site/allure-maven-plugin
-
-  publish-report:
-    name: Publish Allure report
-    needs: regression
-    if: always() && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - id: deploy
-        uses: actions/deploy-pages@v4
+          if-no-files-found: warn
